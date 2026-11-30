@@ -6,45 +6,26 @@ const loot = [];
 
 let input = "";
 let value = 0;
-let totalValue = 0;
-let partySize = 0;
+let quantity = 1;
 
 //Variables that are from html
 const partyInput = document.getElementById("partySize");
 const nameInput = document.getElementById("lootName");
 const valueInput = document.getElementById("lootValue");
+const quantityInput = document.getElementById("lootQuantity");
 const addButton = document.getElementById("addLootButton");
 const splitButton = document.getElementById("splitLootButton");
+const partyMessage = document.getElementById("partyMessage");
 const lootMessage = document.getElementById("lootMessage");
-const splitMessage = document.getElementById("splitMessage");
-const lootList = document.getElementById("lootList");
+const noLootMessage = document.getElementById("noLootMessage");
+const lootTable = document.getElementById("lootTable");
+const lootRows = document.getElementById("lootRows");
+const totalRow = document.getElementById("totalRow");
 const totalLoot = document.getElementById("totalLoot");
+const splitResults = document.getElementById("splitResults");
 const splitTotal = document.getElementById("splitTotal");
 const perMember = document.getElementById("perMember");
 
-//This will add up all the values in the array and display the total loot amount
-function calculateTotal(){
-    totalValue = 0;
-
-    for(let i = 0; i < loot.length; i++){
-        totalValue = totalValue + loot[i].value;
-    }
-
-    return totalValue;
-}
-
-//updates the loot list and the total value of the loot from the array
-function renderLoot(){
-    lootList.textContent = "";
-
-    for(let i = 0; i < loot.length; i++){
-        const listItem = document.createElement("li");
-        listItem.textContent = "[" + (i + 1) + "] " + loot[i].name + " - $" + loot[i].value.toFixed(2);
-        lootList.appendChild(listItem);
-    }
-
-    totalLoot.textContent = "$" + calculateTotal().toFixed(2);
-}
 
 //using function to ensure that the code runs when ever the add button is pressed
 function addLoot(event){
@@ -55,64 +36,158 @@ function addLoot(event){
     //reads the loots name and value
     input = nameInput.value.trim();
     value = Number(valueInput.value);
+    quantity = Number(quantityInput.value);
 
     //checks that name and values will work
     if(input === ""){
         lootMessage.textContent = "Please enter a loot name.";
 
-    }else if(valueInput.value === "" || isNaN(value)){
+    }else if(valueInput.value === "" || !Number.isFinite(value)){
         lootMessage.textContent = "Loot value must be a valid number.";
 
     }else if(value < 0){
         lootMessage.textContent = "Loot value cannot be negative.";
 
+    }else if(quantityInput.value === "" || !Number.isInteger(quantity) || quantity < 1){
+        lootMessage.textContent = "Quantity must be a whole number of at least 1.";
+    
     }else{
         //this makes it so that once the input is accepted the old messages will go away
         lootMessage.textContent = "";
 
         //Creates a object for the loot to enter into the array
-        const item = {name: input, value: value };
+        const item = {name: input, value: value, quantity: quantity};
         loot.push(item);
 
-        renderLoot();
-
-        splitMessage.textContent = "";
-        splitTotal.textContent = "$0.00";
-        perMember.textContent = "$0.00";
-
-        //This cleans the text box and puts the cursor back
+        //Clear the form and brings cursor back to the box
         nameInput.value = "";
         valueInput.value = "";
+        quantityInput.value = "1";
         nameInput.focus();
+
+        updateUI();
     }
 }
 
-//This piece of code handles the loot splitting button
-function splitLoot(){
-    partySize = Number(partyInput.value);
+//This removes the chosen item from the array then refreshes the new page
+function removeLoot(index){
+    loot.splice(index, 1);
 
-    //This checks if the party size is a whole number and includes at least one member as well as ensures that there is actual loot to split
-    if(partyInput.value === "" || isNaN(partySize)){
-        splitMessage.textContent = "Please enter the number of party members.";
-    
-    }else if(!Number.isInteger(partySize)){
-        splitMessage.textContent = "Party size must be a whole number.";
+    updateUI();
+}
 
-    }else if(partySize < 1){
-        splitMessage.textContent = "Party size must be 1 or greater.";
+//The function will refresh the page (the loot array and party size)
+//The total and rendering will now be done in this function
+function updateUI(){
 
-    }else if(loot.length === 0){
-        splitMessage.textContent = "There is no loot to split yet.";
+    //This calculates the totals
+    let totalValue = 0;
+
+    for(let i =0; i < loot.length; i++){
+        totalValue = totalValue + loot[i].value * loot[i].quantity;
+    }
+
+    //Render the loot list starting with old items first and then adding new ones
+    lootRows.textContent = "";
+
+    for(let i = 0; i < loot.length; i++){
+        const row = document.createElement("div");
+        row.className = "loot-row";
+
+        const nameCell = document.createElement("div");
+        nameCell.className = "loot-cell";
+        nameCell.textContent = loot[i].name;
+
+        const valueCell = document.createElement("div");
+        valueCell.className = "loot-cell";
+        valueCell.textContent = loot[i].value.toFixed(2);
+
+        const quantityCell = document.createElement("div");
+        quantityCell.className = "loot-cell";
+        quantityCell.textContent = loot[i].quantity;
+
+        const actionCell = document.createElement("div");
+        actionCell.className = "loot-cell loot-actions";
+
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.textContent = "Remove";
+        removeButton.setAttribute("aria-label", "Remove " + loot[i].name);
+        removeButton.addEventListener("click", function(){
+            removeLoot(i);
+        });
+
+        actionCell.appendChild(removeButton);
+
+        row.appendChild(nameCell);
+        row.appendChild(valueCell);
+        row.appendChild(quantityCell);
+        row.appendChild(actionCell);
+
+        lootRows.appendChild(row);
+    }
+
+    //This calculates the loot split if the party size is a whole number of at least 1
+    const partySize = Number(partyInput.value);
+    let partyValid = false;
+    let share = 0;
+
+    if(partyInput.value !== "" && Number.isInteger(partySize) && partySize >= 1){
+        partyValid = true;
+        share = totalValue / partySize;
+    }
+
+    totalLoot.textContent = totalValue.toFixed(2);
+    splitTotal.textContent = totalValue.toFixed(2);
+    perMember.textContent = share.toFixed(2);
+
+    //Checks to see if there is loot to split and if there is a valid number of party members
+    if(loot.length === 0 || !partyValid){
+        splitButton.disabled = true;
 
     }else{
-        splitMessage.textContent = "";
+        splitButton.disabled = false;
+    }
 
-        calculateTotal();
-        splitTotal.textContent = "$" + totalValue.toFixed(2);
-        perMember.textContent = "$" + (totalValue / partySize).toFixed(2);
+    //show results
+    if(loot.length === 0){
+        noLootMessage.classList.remove("hidden");
+        lootTable.classList.add("hidden");
+        totalRow.classList.add("hidden");
+
+    }else{
+        noLootMessage.classList.add("hidden");
+        lootTable.classList.remove("hidden");
+        totalRow.classList.remove("hidden");
+    }
+
+    //This will split the results when parameters are met
+    if(loot.length > 0 && partyValid){
+        splitResults.classList.remove("hidden");
+
+    }else{
+        splitResults.classList.add("hidden");
+    }
+
+    //Message to user why the loot split is off if the party size is a problem
+    if(partyValid){
+        partyMessage.textContent = "";
+
+    }else if(partyInput.value !== ""){
+        partyMessage.textContent = "Party size must be a whole number of at least 1.";
+
+    }else if(loot.length > 0){
+        partyMessage.textContent = "Enter the number of party members to split the loot.";
+
+    }else{
+        partyMessage.textContent = "";
     }
 }
 
 //This will check to see when the button is clicked and will run the buttons program
 addButton.addEventListener("click", addLoot);
-splitButton.addEventListener("click", splitLoot);
+splitButton.addEventListener("click", updateUI);
+partyInput.addEventListener("input", updateUI);
+
+//Creates the empty page
+updateUI();
