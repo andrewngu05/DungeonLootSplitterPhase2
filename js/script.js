@@ -109,15 +109,15 @@ function updateUI(){
         const actionCell = document.createElement("div");
         actionCell.className = "loot-cell loot-actions";
 
-        const removeButton = document.createElement("button");
-        removeButton.type = "button";
-        removeButton.textContent = "Remove";
-        removeButton.setAttribute("aria-label", "Remove " + loot[i].name);
-        removeButton.addEventListener("click", function(){
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.textContent = "Remove";
+        removeBtn.setAttribute("aria-label", "Remove " + loot[i].name);
+        removeBtn.addEventListener("click", function(){
             removeLoot(i);
         });
 
-        actionCell.appendChild(removeButton);
+        actionCell.appendChild(removeBtn);
 
         row.appendChild(nameCell);
         row.appendChild(valueCell);
